@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="C172M">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="180x180" href="icon-180.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0066cc">
+    <title>Cessna 172M Checklist</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #FDB813 0%, #F59E0B 100%);
+            padding: 12px;
+            padding-top: 134px;
+            padding-bottom: 12px;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-size: 22px;
+            color: #0066cc;
+            margin-bottom: 4px;
+        }
+        
+        .header h2 {
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .progress {
+            background: #e5e5e5;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            flex: 1;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease, background 0.3s ease;
+            border-radius: 4px;
+        }
+        
+        .progress-bar.complete {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+        
+        .progress-percentage {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            min-width: 40px;
+            text-align: right;
+        }
+        
+        .section {
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .section-header {
+            background: #0066cc;
+            color: white;
+            padding: 14px 16px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .checklist-item {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e5e5e5;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.2s ease;
+        }
+        
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+        
+        .checklist-item:active {
+            background: #f5f5f5;
+        }
+        
+        .checklist-item.checked {
+            background: #f0f9ff;
+        }
+        
+        .checklist-item.critical {
+            background: #fffbeb;
+        }
+        
+        .checklist-item.critical.checked {
+            background: #dbeafe;
+        }
+        
+        input[type="checkbox"] {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            cursor: pointer;
+            margin-top: 2px;
+            appearance: none;
+            -webkit-appearance: none;
+            border: 2px solid #d1d5db;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        input[type="checkbox"]:checked {
+            background: #0066cc;
+            border-color: #0066cc;
+            position: relative;
+        }
+        
+        input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .item-content {
+            flex: 1;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        .item-number {
+            color: #666;
+            font-weight: 600;
+            margin-right: 6px;
+        }
+        
+        .item-action {
+            color: #0066cc;
+            font-weight: 600;
+        }
+        
+        .sub-item {
+            margin-top: 8px;
+            padding-left: 16px;
+            font-size: 15px;
+            color: #555;
+        }
+        
+        .footer {
+            background: white;
+            padding: 12px;
+            margin-top: 12px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-reset {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .btn-reset:active {
+            background: #dc2626;
+            transform: scale(0.98);
+        }
+        
+        .status-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: none;
+            z-index: 200;
+        }
+        
+        .status-indicator.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Cessna Model 172M</h1>
+        <h2>Pilot's Checklist - Normal Procedures</h2>
+        <div class="progress-container">
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-percentage" id="progressPercentage">0%</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">BEFORE STARTING ENGINE</div>
+        <div class="checklist-item">
+            <input type="checkbox" id="pre1" onchange="updateProgress()">
+            <label for="pre1" class="item-content">
+                <span class="item-number">(1)</span>
+                Preflight Inspection — <span class="item-action">COMPLETE</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="pre2" onchange="updateProgress()">
+            <label for="pre2" class="item-content">
+                <span class="item-number">(2)</span>
+                Seats, Belts, Shoulder Harnesses — <span class="item-action">ADJUST and LOCK</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="pre3" onchange="updateProgress()">
+            <label for="pre3" class="item-content">
+                <span class="item-number">(3)</span>
+                Fuel Shutoff Valve — <span class="item-action">ON</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="pre4" onchange="updateProgress()">
+            <label for="pre4" class="item-content">
+                <span class="item-number">(4)</span>
+                Radios, Electrical Equipment — <span class="item-action">OFF</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="pre5" onchange="updateProgress()">
+            <label for="pre5" class="item-content">
+                <span class="item-number">(5)</span>
+                Brakes — <span class="item-action">TEST and SET</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="pre6" onchange="updateProgress()">
+            <label for="pre6" class="item-content">
+                <span class="item-number">(6)</span>
+                Circuit Breakers — <span class="item-action">CHECK IN</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">STARTING ENGINE</div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start1" onchange="updateProgress()">
+            <label for="start1" class="item-content">
+                <span class="item-number">(1)</span>
+                Mixture — <span class="item-action">RICH</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start2" onchange="updateProgress()">
+            <label for="start2" class="item-content">
+                <span class="item-number">(2)</span>
+                Carburetor Heat — <span class="item-action">Cold</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start3" onchange="updateProgress()">
+            <label for="start3" class="item-content">
+                <span class="item-number">(3)</span>
+                Master Switch — <span class="item-action">ON</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start4" onchange="updateProgress()">
+            <label for="start4" class="item-content">
+                <span class="item-number">(4)</span>
+                Prime — <span class="item-action">AS REQUIRED</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start5" onchange="updateProgress()">
+            <label for="start5" class="item-content">
+                <span class="item-number">(5)</span>
+                Throttle — <span class="item-action">OPEN 1/16 INCH</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start6" onchange="updateProgress()">
+            <label for="start6" class="item-content">
+                <span class="item-number">(6)</span>
+                Propeller Area — <span class="item-action">CLEAR</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start7" onchange="updateProgress()">
+            <label for="start7" class="item-content">
+                <span class="item-number">(7)</span>
+                Ignition Switch — <span class="item-action">START (release when engine starts)</span>
+            </label>
+        </div>
+        <div class="checklist-item critical">
+            <input type="checkbox" id="start8" onchange="updateProgress()">
+            <label for="start8" class="item-content">
+                <span class="item-number">(8)</span>
+                Oil Pressure — <span class="item-action">CHECK</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start9" onchange="updateProgress()">
+            <label for="start9" class="item-content">
+                <span class="item-number">(9)</span>
+                Flaps — <span class="item-action">UP</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start10" onchange="updateProgress()">
+            <label for="start10" class="item-content">
+                <span class="item-number">(10)</span>
+                Intercom — <span class="item-action">ON</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start11" onchange="updateProgress()">
+            <label for="start11" class="item-content">
+                <span class="item-number">(11)</span>
+                Radio — <span class="item-action">ON</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="start12" onchange="updateProgress()">
+            <label for="start12" class="item-content">
+                <span class="item-number">(12)</span>
+                Beacon — <span class="item-action">ON</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">BEFORE TAKEOFF</div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff1" onchange="updateProgress()">
+            <label for="takeoff1" class="item-content">
+                <span class="item-number">(1)</span>
+                Cabin Doors — <span class="item-action">CLOSED and Latched</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff2" onchange="updateProgress()">
+            <label for="takeoff2" class="item-content">
+                <span class="item-number">(2)</span>
+                Flight Controls — <span class="item-action">FREE and CORRECT</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff3" onchange="updateProgress()">
+            <label for="takeoff3" class="item-content">
+                <span class="item-number">(3)</span>
+                Elevator Trim — <span class="item-action">TAKEOFF</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff4" onchange="updateProgress()">
+            <label for="takeoff4" class="item-content">
+                <span class="item-number">(4)</span>
+                Flight Instruments — <span class="item-action">SET</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff5" onchange="updateProgress()">
+            <label for="takeoff5" class="item-content">
+                <span class="item-number">(5)</span>
+                Radios — <span class="item-action">SET</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff6" onchange="updateProgress()">
+            <label for="takeoff6" class="item-content">
+                <span class="item-number">(6)</span>
+                Fuel Shutoff Valve — <span class="item-action">ON</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff7" onchange="updateProgress()">
+            <label for="takeoff7" class="item-content">
+                <span class="item-number">(7)</span>
+                Mixture — <span class="item-action">RICH (below 5000 Feet)</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff8" onchange="updateProgress()">
+            <label for="takeoff8" class="item-content">
+                <span class="item-number">(8)</span>
+                Parking Brake — <span class="item-action">SET</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff9" onchange="updateProgress()">
+            <label for="takeoff9" class="item-content">
+                <span class="item-number">(9)</span>
+                Throttle — 1700 rpm
+                <div class="sub-item">a) Magnetos — <span class="item-action">CHECK (for rpm drop)</span></div>
+                <div class="sub-item">b) Carburetor Heat <span class="item-action">(check for rpm drop)</span></div>
+                <div class="sub-item">c) Engine Instruments and Ammeter — <span class="item-action">CHECK</span></div>
+                <div class="sub-item">&nbsp;&nbsp;&nbsp;&nbsp;Suction Gauge — <span class="item-action">CHECK</span></div>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff10" onchange="updateProgress()">
+            <label for="takeoff10" class="item-content">
+                <span class="item-number">(10)</span>
+                Flashing Beacon, Navigation Lights and/or Strobe Lights — <span class="item-action">ON as Required</span>
+            </label>
+        </div>
+        <div class="checklist-item">
+            <input type="checkbox" id="takeoff11" onchange="updateProgress()">
+            <label for="takeoff11" class="item-content">
+                <span class="item-number">(11)</span>
+                Throttle Friction Lock — <span class="item-action">ADJUST</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="footer">
+        <button class="btn btn-reset" onclick="resetChecklist()">Reset Checklist</button>
+    </div>
+
+    <div class="status-indicator" id="statusIndicator"></div>
+
+    <script>
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            const checkedBoxes = document.querySelectorAll('input[type="checkbox"]:checked');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercentage = document.getElementById('progressPercentage');
+            const percentage = Math.round((checkedBoxes.length / checkboxes.length) * 100);
+            
+            progressBar.style.width = percentage + '%';
+            progressPercentage.textContent = percentage + '%';
+            
+            // Change color to green when 100% complete
+            if (percentage === 100) {
+                progressBar.classList.add('complete');
+                showStatus('✅ Checklist Complete!');
+            } else {
+                progressBar.classList.remove('complete');
+            }
+            
+            // Update item backgrounds
+            checkboxes.forEach(checkbox => {
+                const item = checkbox.closest('.checklist-item');
+                if (checkbox.checked) {
+                    item.classList.add('checked');
+                } else {
+                    item.classList.remove('checked');
+                }
+            });
+            
+            // Save state to localStorage
+            saveState();
+        }
+
+        function resetChecklist() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+                const item = checkbox.closest('.checklist-item');
+                if (item) {
+                    item.classList.remove('checked');
+                }
+            });
+            
+            // Reset progress bar
+            const progressBar = document.getElementById('progressBar');
+            const progressPercentage = document.getElementById('progressPercentage');
+            progressBar.style.width = '0%';
+            progressBar.classList.remove('complete');
+            progressPercentage.textContent = '0%';
+            
+            // Clear saved state
+            localStorage.removeItem('cessna172m-checklist');
+            
+            showStatus('🔄 Checklist Reset');
+        }
+
+        function showStatus(message) {
+            const statusIndicator = document.getElementById('statusIndicator');
+            statusIndicator.textContent = message;
+            statusIndicator.classList.add('show');
+            
+            setTimeout(() => {
+                statusIndicator.classList.remove('show');
+            }, 2000);
+        }
+
+        function saveState() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            const state = {};
+            checkboxes.forEach(checkbox => {
+                state[checkbox.id] = checkbox.checked;
+            });
+            localStorage.setItem('cessna172m-checklist', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('cessna172m-checklist');
+            if (saved) {
+                const state = JSON.parse(saved);
+                Object.keys(state).forEach(id => {
+                    const checkbox = document.getElementById(id);
+                    if (checkbox) {
+                        checkbox.checked = state[id];
+                    }
+                });
+                updateProgress();
+            }
+        }
+
+        // Load saved state on page load
+        window.addEventListener('load', loadState);
+        
+        // Register Service Worker for offline use
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(reg => console.log('Service Worker registered'))
+                .catch(err => console.log('Service Worker registration failed'));
+        }
+    </script>
+</body>
+</html>
